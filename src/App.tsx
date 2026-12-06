@@ -563,7 +563,7 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+    <div className="app-shell min-h-screen flex overflow-x-clip bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
@@ -574,7 +574,7 @@ export default function App() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-[256px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-transform duration-200 lg:translate-x-0 ${
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 w-[256px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-transform duration-200 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -635,7 +635,7 @@ export default function App() {
       {/* Main Content */}
       <div className="flex-1 lg:ml-[256px] flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+        <header className="app-topbar sticky top-0 z-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -657,11 +657,12 @@ export default function App() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="app-topbar-actions flex items-center gap-2.5 shrink-0">
             {view === 'dashboard' && (
               <button
                 type="button"
                 onClick={handleWhatsAppBroadcast}
+                aria-label="Send message to all members"
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <MessageSquare className="w-4 h-4" />
@@ -672,6 +673,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openMemberModal(null)}
+                aria-label="Add Member"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
@@ -690,6 +692,7 @@ export default function App() {
                   setTCapacity(10);
                   setTrainerModalOpen(true);
                 }}
+                aria-label="Add Trainer"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
@@ -707,6 +710,7 @@ export default function App() {
                   }
                   setPaymentModalOpen(true);
                 }}
+                aria-label="Record Payment"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
@@ -725,7 +729,7 @@ export default function App() {
         </header>
 
         {/* Viewport Body */}
-        <main className="flex-1 p-4 sm:p-6 max-w-[1380px] w-full mx-auto space-y-6">
+        <main className="app-main flex-1 space-y-6">
           {/* DASHBOARD VIEW */}
           {view === 'dashboard' && (
             <>
@@ -776,8 +780,8 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-                <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+              <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
+                <div className="xl:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="font-bold text-base">Monthly Revenue ({new Date().getFullYear()})</h2>
                     <span className="text-xs text-slate-500 dark:text-slate-400">Paid &amp; Verified</span>
@@ -785,7 +789,7 @@ export default function App() {
                   <MonthlyRevenueChart data={dashboardStats.monthlyChart} currency={settings.currency_symbol} />
                 </div>
 
-                <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+                <div className="xl:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="font-bold text-base">Top 5 Fee Defaulters</h2>
                     <button
@@ -837,7 +841,7 @@ export default function App() {
               </div>
 
               {/* WhatsApp Webhook Simulator + Message Logs */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
                   <h2 className="font-bold text-base mb-2">Test Twilio /whatsapp Reply</h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
@@ -878,7 +882,7 @@ export default function App() {
                   </form>
                 </div>
 
-                <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+                <div className="xl:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
                   <h2 className="font-bold text-base mb-3">Recent WhatsApp Message Logs</h2>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
@@ -1146,8 +1150,8 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                  <div className="xl:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
                     <h3 className="font-bold text-base mb-3">Weight Progress Line Chart</h3>
                     <WeightProgressChart logs={selectedMemberWeights} />
                   </div>
@@ -1610,7 +1614,7 @@ export default function App() {
           )}
         </main>
 
-        <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-3.5 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between flex-wrap gap-2">
+        <footer className="app-footer border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-3.5 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between flex-wrap gap-2">
           <span>{settings.gym_name} · Full-Stack Flask + MySQL Project</span>
           <span className="font-medium">Developed by Saad Ullah</span>
         </footer>

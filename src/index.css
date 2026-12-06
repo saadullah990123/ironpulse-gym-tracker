@@ -2,13 +2,225 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 320px;
+    min-height: 100%;
+    margin: 0;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-sidebar {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.app-main {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: clamp(1rem, 2.2vw, 2rem);
+  padding-bottom: max(clamp(1rem, 2.2vw, 2rem), env(safe-area-inset-bottom));
+}
+
+.app-topbar {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+.app-footer {
+  padding-bottom: max(0.875rem, env(safe-area-inset-bottom));
+}
+
+.revenue-chart-inner {
+  width: 100%;
+  min-width: 560px;
+}
+
+.revenue-chart-legend {
+  flex-wrap: wrap;
+  font-size: clamp(0.75rem, 0.7rem + 0.2vw, 1rem);
+}
+
+.chart-box {
+  min-width: 0;
+  height: clamp(250px, 28vw, 400px);
+}
+
+@media (min-width: 1280px) {
+  .revenue-chart-inner {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .app-topbar {
+    flex-wrap: wrap;
+  }
+
+  .app-topbar-actions {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .app-topbar {
+    row-gap: 0.5rem;
+  }
+
+  .app-topbar > div:first-child {
+    flex: 1 1 100%;
+  }
+
+  .app-topbar-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .app-topbar-actions > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .app-topbar-actions > button > span {
+    display: none;
+  }
+
+  .app-shell input:not([type='checkbox']):not([type='radio']),
+  .app-shell select,
+  .app-shell textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .app-topbar > div:first-child > button {
+    min-width: 44px;
+  }
+
+  .app-shell button,
+  .app-shell input[type='checkbox'],
+  .app-shell input[type='radio'] {
+    min-height: 44px;
+  }
+
+  .app-shell input[type='checkbox'],
+  .app-shell input[type='radio'] {
+    width: 22px;
+    min-width: 22px;
+    height: 22px;
+  }
+
+  .app-shell nav button {
+    min-height: 48px;
+  }
+
+  .app-shell [class*='fixed inset-0'] {
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+  }
+
+  .app-shell [class*='max-h-'] {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2rem);
+  }
+}
+
+@media (min-width: 1600px) {
+  .app-shell main .text-xs {
+    font-size: clamp(0.8rem, 0.72rem + 0.15vw, 0.95rem);
+  }
+
+  .app-shell main .text-sm {
+    font-size: clamp(0.9rem, 0.82rem + 0.17vw, 1.05rem);
+  }
+
+  .app-shell main .text-2xl {
+    font-size: clamp(1.65rem, 1.35rem + 0.55vw, 2.35rem);
+    line-height: 1.2;
+  }
+
+  .revenue-chart-legend {
+    font-size: clamp(0.95rem, 0.8rem + 0.25vw, 1.2rem);
+  }
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    min-width: 0;
+    overflow: visible;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .app-sidebar,
+  .app-topbar,
+  .app-footer,
+  .app-shell > [class*='fixed inset-0'],
+  .app-shell > [class*='fixed right-'],
+  button {
+    display: none !important;
+  }
+
+  .app-shell > div {
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  .app-main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .app-shell main > div,
+  .app-shell main section {
+    break-inside: avoid;
+    border-color: #9ca3af !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+  }
+
+  .app-shell [class*='overflow-x-auto'] {
+    overflow: visible !important;
+  }
+
+  .revenue-chart-inner {
+    min-width: 0;
   }
 }

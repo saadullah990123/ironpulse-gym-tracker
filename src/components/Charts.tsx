@@ -12,7 +12,7 @@ export function MonthlyRevenueChart({ data, currency }: { data: MonthlyPoint[]; 
 
   return (
     <div className="w-full overflow-x-auto">
-      <div className="min-w-[560px]">
+      <div className="revenue-chart-inner">
         <div className="flex items-end justify-between gap-2 h-[220px] pt-4 pb-2 border-b border-slate-200 dark:border-slate-800">
           {data.map((item) => {
             const totalPct = Math.round((item.total_revenue / maxVal) * chartHeight);
@@ -45,7 +45,7 @@ export function MonthlyRevenueChart({ data, currency }: { data: MonthlyPoint[]; 
             </div>
           ))}
         </div>
-        <div className="flex items-center gap-5 mt-3 text-xs text-slate-600 dark:text-slate-400">
+        <div className="revenue-chart-legend flex items-center gap-5 mt-3 text-xs text-slate-600 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-sm bg-blue-600 dark:bg-blue-500 inline-block" /> Total Collected
           </span>
