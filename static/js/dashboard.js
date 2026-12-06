@@ -3,14 +3,12 @@
  */
 document.addEventListener('DOMContentLoaded', () => {
   let revenueChart = null;
-  let lastMonthlyData = [];
 
   async function loadDashboard() {
     try {
       const data = await GymApp.apiFetch('/api/dashboard');
       renderKpis(data.kpis);
-      lastMonthlyData = data.monthly_chart || [];
-      await renderRevenueChart(lastMonthlyData);
+      await renderRevenueChart(data.monthly_chart || []);
       renderDefaulters(data.top_defaulters || []);
     } catch (err) {
       GymApp.showToast(err.message, 'error');
@@ -61,6 +59,19 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
   }
 
+  function applyRevenueChartTheme() {
+    if (!revenueChart) return;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const textColor = isDark ? '#cbd5e1' : '#475569';
+    const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+
+    revenueChart.options.plugins.legend.labels.color = textColor;
+    revenueChart.options.scales.x.ticks.color = textColor;
+    revenueChart.options.scales.y.ticks.color = textColor;
+    revenueChart.options.scales.y.grid.color = gridColor;
+    revenueChart.update('none');
+  }
+
   async function renderRevenueChart(monthly) {
     const skel = document.getElementById('chartSkeleton');
     const wrap = document.getElementById('chartWrapper');
@@ -71,23 +82,37 @@ document.addEventListener('DOMContentLoaded', () => {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const textColor = isDark ? '#cbd5e1' : '#475569';
     const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+    const labels = monthly.map((m) => m.month);
+    const totalRevenue = monthly.map((m) => m.total_revenue);
+    const verifiedRevenue = monthly.map((m) => m.verified_revenue);
+
+    if (revenueChart) {
+      revenueChart.data.labels = labels;
+      revenueChart.data.datasets[0].data = totalRevenue;
+      revenueChart.data.datasets[1].data = verifiedRevenue;
+      revenueChart.options.plugins.legend.labels.color = textColor;
+      revenueChart.options.scales.x.ticks.color = textColor;
+      revenueChart.options.scales.y.ticks.color = textColor;
+      revenueChart.options.scales.y.grid.color = gridColor;
+      revenueChart.update();
+      return;
+    }
 
     const ctx = document.getElementById('monthlyRevenueChart').getContext('2d');
-    if (revenueChart) revenueChart.destroy();
     revenueChart = new Chart(ctx, {
       type: 'bar',
       data: {
-        labels: monthly.map((m) => m.month),
+        labels,
         datasets: [
           {
             label: `Total Revenue (${GymApp.currency})`,
-            data: monthly.map((m) => m.total_revenue),
+            data: totalRevenue,
             backgroundColor: '#2563eb',
             borderRadius: 6,
           },
           {
             label: `Verified (${GymApp.currency})`,
-            data: monthly.map((m) => m.verified_revenue),
+            data: verifiedRevenue,
             backgroundColor: '#16a34a',
             borderRadius: 6,
           },
@@ -96,11 +121,27 @@ document.addEventListener('DOMContentLoaded', () => {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        resizeDelay: 100,
+        interaction: { mode: 'index', intersect: false },
+        animation: { duration: 650, easing: 'easeOutQuart' },
+        transitions: { active: { animation: { duration: 120 } } },
         plugins: {
           legend: { labels: { color: textColor } },
+          tooltip: {
+            mode: 'index',
+            intersect: false,
+            backgroundColor: '#1f242b',
+            titleColor: '#ffffff',
+            bodyColor: '#ffffff',
+            borderColor: 'rgba(255,255,255,0.14)',
+            borderWidth: 1,
+            cornerRadius: 8,
+            padding: 10,
+            boxPadding: 4,
+          },
         },
         scales: {
-          x: { ticks: { color: textColor }, grid: { display: false } },
+          x: { ticks: { color: textColor, maxRotation: 0, minRotation: 0 }, grid: { display: false } },
           y: { ticks: { color: textColor }, grid: { color: gridColor } },
         },
       },
@@ -209,9 +250,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('refreshLogsBtn').addEventListener('click', loadMessageLogs);
-  window.addEventListener('themechange', () => {
-    if (lastMonthlyData.length) renderRevenueChart(lastMonthlyData);
-  });
+  window.addEventListener('themechange', applyRevenueChartTheme);
 
   loadDashboard();
   loadMessageLogs();

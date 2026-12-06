@@ -4,7 +4,6 @@
 document.addEventListener('DOMContentLoaded', () => {
   const memberId = window.TARGET_MEMBER_ID;
   let weightChart = null;
-  let lastWeightLogs = [];
 
   document.getElementById('newWeightDate').value = new Date().toISOString().slice(0, 10);
 
@@ -15,8 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderBodyKpis(data.member, data.bmi);
       renderDiet(data.diet_plan);
       renderPayments(data.payments || []);
-      lastWeightLogs = data.weight_logs || [];
-      await renderWeightChart(lastWeightLogs);
+      await renderWeightChart(data.weight_logs || []);
       document.getElementById('newWeightKg').value = data.member.current_weight;
     } catch (err) {
       GymApp.showToast(err.message, 'error');
@@ -70,36 +68,85 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
   }
 
+  function applyWeightChartTheme() {
+    if (!weightChart) return;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const textColor = isDark ? '#cbd5e1' : '#475569';
+    const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+
+    weightChart.options.plugins.legend.labels.color = textColor;
+    weightChart.options.scales.x.ticks.color = textColor;
+    weightChart.options.scales.y.ticks.color = textColor;
+    weightChart.options.scales.y.grid.color = gridColor;
+    weightChart.update('none');
+  }
+
   async function renderWeightChart(logs) {
     const Chart = await GymApp.loadChartJs();
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const textColor = isDark ? '#cbd5e1' : '#475569';
     const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+    const labels = logs.map((l) => l.logged_date);
+    const weights = logs.map((l) => l.weight_kg);
+
+    if (weightChart) {
+      weightChart.data.labels = labels;
+      weightChart.data.datasets[0].data = weights;
+      weightChart.options.plugins.legend.labels.color = textColor;
+      weightChart.options.scales.x.ticks.color = textColor;
+      weightChart.options.scales.y.ticks.color = textColor;
+      weightChart.options.scales.y.grid.color = gridColor;
+      weightChart.update();
+      return;
+    }
 
     const ctx = document.getElementById('weightProgressChart').getContext('2d');
-    if (weightChart) weightChart.destroy();
     weightChart = new Chart(ctx, {
       type: 'line',
       data: {
-        labels: logs.map((l) => l.logged_date),
+        labels,
         datasets: [
           {
             label: 'Weight (kg)',
-            data: logs.map((l) => l.weight_kg),
+            data: weights,
             borderColor: '#2563eb',
             backgroundColor: 'rgba(37,99,235,0.12)',
-            tension: 0.25,
+            borderWidth: 3,
+            tension: 0.3,
             fill: true,
             pointRadius: 4,
+            pointHoverRadius: 7,
+            pointHitRadius: 12,
           },
         ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: textColor } } },
+        resizeDelay: 100,
+        interaction: { mode: 'nearest', intersect: false, axis: 'x' },
+        animation: { duration: 650, easing: 'easeOutQuart' },
+        transitions: { active: { animation: { duration: 120 } } },
+        plugins: {
+          legend: { labels: { color: textColor } },
+          tooltip: {
+            mode: 'nearest',
+            intersect: false,
+            backgroundColor: '#1f242b',
+            titleColor: '#ffffff',
+            bodyColor: '#ffffff',
+            borderColor: 'rgba(255,255,255,0.14)',
+            borderWidth: 1,
+            cornerRadius: 8,
+            padding: 10,
+            callbacks: {
+              title: (items) => items[0]?.label || '',
+              label: (context) => `Weight: ${context.formattedValue} kg`,
+            },
+          },
+        },
         scales: {
-          x: { ticks: { color: textColor }, grid: { display: false } },
+          x: { ticks: { color: textColor, maxRotation: 0, minRotation: 0 }, grid: { display: false } },
           y: { ticks: { color: textColor }, grid: { color: gridColor } },
         },
       },
@@ -165,9 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  window.addEventListener('themechange', () => {
-    if (lastWeightLogs.length) renderWeightChart(lastWeightLogs);
-  });
+  window.addEventListener('themechange', applyWeightChartTheme);
 
   loadMemberDetail();
 });
