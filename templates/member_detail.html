@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Member Body & Diet{% endblock %}
+{% block page_title %}Body Result &amp; Diet Schedule{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('members_page') }}" class="btn btn-secondary btn-sm">&larr; All Members</a>
+{% endblock %}
+
+{% block content %}
+<div id="memberHeaderPanel" class="panel" style="margin-bottom:20px;">
+  <div class="skeleton" style="height:64px;"></div>
+</div>
+
+<!-- Body Result Metrics -->
+<section class="kpi-grid" id="bodyKpis">
+  <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+</section>
+
+<section class="two-col-grid">
+  <!-- Weight Progress Chart -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Weight Progress Chart</h2>
+      <span id="weightDeltaLabel" style="font-size:13px;font-weight:600;"></span>
+    </div>
+    <div class="chart-box">
+      <canvas id="weightProgressChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Log New Weight Form -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Log New Weight</h2>
+    </div>
+    <form id="logWeightForm" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="form-group">
+        <label for="newWeightKg">Current Weight (kg)</label>
+        <input id="newWeightKg" type="number" step="0.1" min="20" max="400" required />
+      </div>
+      <div class="form-group">
+        <label for="newWeightDate">Date</label>
+        <input id="newWeightDate" type="date" required />
+      </div>
+      <div class="form-group">
+        <label for="newWeightNotes">Notes</label>
+        <input id="newWeightNotes" type="text" placeholder="Weekly check-in" />
+      </div>
+      <button type="submit" class="btn btn-primary">Save Weight Log</button>
+    </form>
+  </div>
+</section>
+
+<!-- Balanced Diet Schedule (Macros + 5 Meals) -->
+<section class="panel" style="margin-bottom:20px;">
+  <div class="panel-header">
+    <h2 class="panel-title">Balanced Diet Schedule</h2>
+    <span id="dietGoalNote" style="font-size:13px;color:var(--text-muted);"></span>
+  </div>
+  <div id="macroSummary" class="kpi-grid" style="margin-bottom:18px;"></div>
+  <div id="dietMealsGrid" class="diet-meals-grid"></div>
+</section>
+
+<!-- Member Payment History -->
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Payment History</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Method</th>
+          <th class="text-right">Amount</th>
+          <th>Status</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="memberPaymentsBody"></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>window.TARGET_MEMBER_ID = {{ member_id }};</script>
+<script src="{{ url_for('static', filename='js/member_detail.js') }}"></script>
+{% endblock %}

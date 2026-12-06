@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <meta name="currency-symbol" content="{{ gym_settings.currency_symbol }}" />
+  <title>{% block title %}Dashboard{% endblock %} · {{ gym_settings.gym_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script>
+    (function () {
+      var t = localStorage.getItem('gym_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <aside id="appSidebar" class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark">
+          {% if gym_settings.logo_url %}
+            <img src="{{ gym_settings.logo_url }}" alt="{{ gym_settings.gym_name }}" />
+          {% else %}
+            {{ gym_settings.logo_initials }}
+          {% endif %}
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">{{ gym_settings.gym_name }}</div>
+          <div class="brand-subtitle">{{ gym_settings.tagline }}</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="{{ url_for('dashboard_page') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">Dashboard</a>
+        <a href="{{ url_for('members_page') }}" class="nav-item {% if active_page == 'members' %}active{% endif %}">Members</a>
+        <a href="{{ url_for('attendance_page') }}" class="nav-item {% if active_page == 'attendance' %}active{% endif %}">Attendance</a>
+        <a href="{{ url_for('trainers_page') }}" class="nav-item {% if active_page == 'trainers' %}active{% endif %}">Trainers</a>
+        <a href="{{ url_for('payments_page') }}" class="nav-item {% if active_page == 'payments' %}active{% endif %}">Payments</a>
+        <a href="{{ url_for('settings_page') }}" class="nav-item {% if active_page == 'settings' %}active{% endif %}">Settings</a>
+        <a href="{{ url_for('checkin_page') }}" class="nav-item">Self Check-In Kiosk</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-meta">
+          <div class="admin-name">{{ current_admin.full_name or 'Admin' }}</div>
+          <div class="admin-role">{{ current_admin.role or 'SuperAdmin' }}</div>
+        </div>
+        <form method="POST" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="icon-btn mobile-menu-btn" aria-label="Toggle Menu">&#9776;</button>
+          <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+        <div class="topbar-actions">
+          {% block topbar_actions %}{% endblock %}
+          <button type="button" id="themeToggleBtn" class="btn btn-secondary btn-sm" aria-label="Toggle Light/Dark Mode">
+            Theme: <span id="themeToggleLabel">Dark</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-container">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer">
+        <span>{{ gym_settings.gym_name }} · Gym Management System</span>
+        <span>Developed by Saad Ullah</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Shared Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle" class="modal-title">Confirm Action</h2>
+      </div>
+      <p id="confirmModalMessage" style="margin: 0; color: var(--text-secondary);"></p>
+      <div class="modal-footer">
+        <button type="button" id="confirmModalCancel" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirmModalOk" class="btn btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

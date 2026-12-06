@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Attendance{% endblock %}
+{% block page_title %}Daily Attendance{% endblock %}
+
+{% block content %}
+<section class="panel" style="margin-bottom:20px;">
+  <div class="toolbar" style="margin-bottom:0;">
+    <div class="toolbar-group">
+      <div class="form-group" style="flex-direction:row;align-items:center;gap:8px;">
+        <label for="attendanceDate" style="margin:0;">Date:</label>
+        <input id="attendanceDate" type="date" style="width:auto;" />
+      </div>
+      <input id="attendanceSearch" type="text" placeholder="Search member..." style="width:240px;" />
+    </div>
+    <div id="attendanceSummary" style="font-size:13px;color:var(--text-muted);">Loading...</div>
+  </div>
+</section>
+
+<section class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Member</th>
+        <th>Fee Status</th>
+        <th class="text-right">Monthly Attendance</th>
+        <th>Today's Check-In</th>
+        <th class="text-right">Action</th>
+      </tr>
+    </thead>
+    <tbody id="attendanceTableBody">
+      <tr><td colspan="5"><div class="skeleton" style="height:36px;"></div></td></tr>
+      <tr><td colspan="5"><div class="skeleton" style="height:36px;"></div></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="pagination-bar" id="attendancePagination"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const dateInput = document.getElementById('attendanceDate');
+  const searchInput = document.getElementById('attendanceSearch');
+  dateInput.value = new Date().toISOString().slice(0, 10);
+  let currentPage = 1;
+  let timer = null;
+
+  async function loadAttendance(page = 1) {
+    currentPage = page;
+    const params = new URLSearchParams({
+      date: dateInput.value,
+      q: searchInput.value.trim(),
+      page: String(page),
+      per_page: '15',
+    });
+    try {
+      const data = await GymApp.apiFetch(`/api/attendance?${params.toString()}`);
+      renderTable(data.records || []);
+      renderPagination(data.pagination);
+    } catch (err) {
+      GymApp.showToast(err.message, 'error');
+    }
+  }
+
+  function renderTable(records) {
+    const tbody = document.getElementById('attendanceTableBody');
+    if (!records.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No active members found.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = records.map((r) => {
+      const isPresent = Boolean(r.attendance_id);
+      return `
+        <tr>
+          <td>
+            <a href="/members/${r.id}" style="font-weight:700;color:var(--accent-primary);">${GymApp.escapeHtml(r.name)}</a>
+            <div style="font-size:12px;color:var(--text-muted);" class="tabular-nums">${GymApp.escapeHtml(r.phone)}</div>
+          </td>
+          <td><span class="fee-badge static ${r.fee_status.toLowerCase()}">${GymApp.escapeHtml(r.fee_status)}</span></td>
+          <td class="text-right tabular-nums"><strong>${r.monthly_count}</strong> days</td>
+          <td class="tabular-nums">
+            ${isPresent ? `Present (${GymApp.escapeHtml(r.check_in_time)} · ${GymApp.escapeHtml(r.source)})` : '<span style="color:var(--text-muted);">Not marked</span>'}
+          </td>
+          <td class="text-right">
+            ${isPresent
+              ? '<button type="button" class="btn btn-secondary btn-sm" disabled>Marked</button>'
+              : `<button type="button" class="btn btn-success btn-sm" data-mark="${r.id}">Mark Present</button>`}
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderPagination(p) {
+    document.getElementById('attendanceSummary').textContent = `${p.total} active member(s)`;
+    const bar = document.getElementById('attendancePagination');
+    bar.innerHTML = `
+      <span>Page ${p.page} of ${p.total_pages}</span>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-secondary btn-sm" ${p.page <= 1 ? 'disabled' : ''} id="attPrev">Previous</button>
+        <button type="button" class="btn btn-secondary btn-sm" ${p.page >= p.total_pages ? 'disabled' : ''} id="attNext">Next</button>
+      </div>
+    `;
+    document.getElementById('attPrev')?.addEventListener('click', () => loadAttendance(currentPage - 1));
+    document.getElementById('attNext')?.addEventListener('click', () => loadAttendance(currentPage + 1));
+  }
+
+  document.getElementById('attendanceTableBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-mark]');
+    if (!btn) return;
+    try {
+      const res = await GymApp.apiFetch('/api/attendance', {
+        method: 'POST',
+        body: JSON.stringify({ member_id: Number(btn.getAttribute('data-mark')), date: dateInput.value }),
+      });
+      GymApp.showToast(res.message);
+      loadAttendance(currentPage);
+    } catch (err) {
+      GymApp.showToast(err.message, 'error');
+    }
+  });
+
+  dateInput.addEventListener('change', () => loadAttendance(1));
+  searchInput.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => loadAttendance(1), 250);
+  });
+
+  loadAttendance(1);
+});
+</script>
+{% endblock %}

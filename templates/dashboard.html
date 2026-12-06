@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block topbar_actions %}
+<button type="button" id="broadcastWhatsappBtn" class="btn btn-primary btn-sm">
+  Send message to all members
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- KPI Row 1: Revenue & Membership -->
+<section class="kpi-grid" id="kpiGrid">
+  <div class="stat-card"><div class="skeleton" style="height:68px;"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:68px;"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:68px;"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:68px;"></div></div>
+</section>
+
+<!-- KPI Row 2: Operations -->
+<section class="kpi-grid" id="kpiOpsGrid">
+  <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px;"></div></div>
+</section>
+
+<!-- Charts & Top 5 Defaulters -->
+<section class="two-col-grid">
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Monthly Revenue ({{ current_year }})</h2>
+      <span style="font-size:12.5px;color:var(--text-muted);">Paid &amp; Verified</span>
+    </div>
+    <div id="chartSkeleton" class="skeleton" style="height:290px;"></div>
+    <div class="chart-box" id="chartWrapper" style="display:none;">
+      <canvas id="monthlyRevenueChart"></canvas>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Top 5 Fee Defaulters</h2>
+      <a href="{{ url_for('members_page') }}?fee_status=Pending" style="font-size:12.5px;color:var(--accent-primary);font-weight:600;">View All</a>
+    </div>
+    <div id="defaultersContainer">
+      <div class="skeleton" style="height:220px;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Recent WhatsApp Broadcast & Inbound Logs -->
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Recent WhatsApp Message Logs</h2>
+    <button type="button" id="refreshLogsBtn" class="btn btn-secondary btn-sm">Refresh</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Direction</th>
+          <th>Member</th>
+          <th>Phone</th>
+          <th>Message</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="messageLogsBody">
+        <tr><td colspan="5"><div class="skeleton" style="height:24px;"></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Broadcast Summary Modal -->
+<div id="broadcastModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="broadcastModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="broadcastModalTitle" class="modal-title">WhatsApp Broadcast Summary</h2>
+      <button type="button" class="icon-btn" onclick="document.getElementById('broadcastModal').classList.remove('open')">&times;</button>
+    </div>
+    <div id="broadcastSummaryBody"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('broadcastModal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

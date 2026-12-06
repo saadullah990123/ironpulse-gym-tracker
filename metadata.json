@@ -1,0 +1,6 @@
+{
+  "name": "IronPulse Gym Management System",
+  "description": "Full-stack Gym Management System with member billing, attendance, trainers, diet plans, BMI tracking, analytics, and WhatsApp alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

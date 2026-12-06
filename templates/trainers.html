@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Trainers{% endblock %}
+{% block page_title %}Trainers &amp; Capacity{% endblock %}
+
+{% block topbar_actions %}
+<button type="button" id="addTrainerBtn" class="btn btn-primary btn-sm">+ Add Trainer</button>
+{% endblock %}
+
+{% block content %}
+<section class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Trainer Name</th>
+        <th>Phone</th>
+        <th>Speciality</th>
+        <th class="text-right">Monthly Fee</th>
+        <th class="text-right">Capacity</th>
+        <th class="text-right">Monthly Revenue</th>
+        <th class="text-right">Actions</th>
+      </tr>
+    </thead>
+    <tbody id="trainersTableBody">
+      <tr><td colspan="7"><div class="skeleton" style="height:36px;"></div></td></tr>
+      <tr><td colspan="7"><div class="skeleton" style="height:36px;"></div></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- Add / Edit Trainer Modal -->
+<div id="trainerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="trainerModalTitle">
+  <div class="modal-dialog" style="max-width:500px;">
+    <div class="modal-header">
+      <h2 id="trainerModalTitle" class="modal-title">Add Trainer</h2>
+      <button type="button" class="icon-btn" id="closeTrainerModal">&times;</button>
+    </div>
+    <form id="trainerForm" class="form-grid">
+      <input type="hidden" id="trainerId" />
+      <div class="form-group full">
+        <label for="tName">Trainer Name</label>
+        <input id="tName" type="text" required placeholder="Coach Hamza Tariq" />
+      </div>
+      <div class="form-group">
+        <label for="tPhone">Phone (with country code)</label>
+        <input id="tPhone" type="tel" placeholder="+923001112233" />
+      </div>
+      <div class="form-group">
+        <label for="tSpeciality">Speciality</label>
+        <input id="tSpeciality" type="text" required placeholder="Strength &amp; Hypertrophy" />
+      </div>
+      <div class="form-group">
+        <label for="tFee">Monthly Trainer Fee ({{ gym_settings.currency_symbol }})</label>
+        <input id="tFee" type="number" min="0" step="100" required value="3000" />
+      </div>
+      <div class="form-group">
+        <label for="tCapacity">Max Member Capacity</label>
+        <input id="tCapacity" type="number" min="1" max="100" required value="10" />
+      </div>
+      <div class="modal-footer full">
+        <button type="button" id="cancelTrainerModal" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Trainer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  async function loadTrainers() {
+    try {
+      const data = await GymApp.apiFetch('/api/trainers');
+      const rows = data.trainers || [];
+      const tbody = document.getElementById('trainersTableBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">No trainers added yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((t) => `
+        <tr>
+          <td><strong>${GymApp.escapeHtml(t.name)}</strong></td>
+          <td class="tabular-nums">${GymApp.escapeHtml(t.phone || '-')}</td>
+          <td>${GymApp.escapeHtml(t.speciality)}</td>
+          <td class="text-right tabular-nums">${GymApp.formatMoney(t.monthly_fee)}</td>
+          <td class="text-right tabular-nums">${t.assigned_members} / ${t.capacity}</td>
+          <td class="text-right tabular-nums">${GymApp.formatMoney(t.monthly_revenue)}</td>
+          <td class="text-right" style="white-space:nowrap;">
+            <button type="button" class="btn btn-secondary btn-sm" data-edit='${GymApp.escapeHtml(JSON.stringify(t))}'>Edit</button>
+            <button type="button" class="btn btn-danger btn-sm" data-delete="${t.id}" data-name="${GymApp.escapeHtml(t.name)}">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      GymApp.showToast(err.message, 'error');
+    }
+  }
+
+  function openModal(t = null) {
+    document.getElementById('trainerModalTitle').textContent = t ? 'Edit Trainer' : 'Add Trainer';
+    document.getElementById('trainerId').value = t ? t.id : '';
+    document.getElementById('tName').value = t ? t.name : '';
+    document.getElementById('tPhone').value = t ? (t.phone || '') : '+92';
+    document.getElementById('tSpeciality').value = t ? t.speciality : '';
+    document.getElementById('tFee').value = t ? t.monthly_fee : 3000;
+    document.getElementById('tCapacity').value = t ? t.capacity : 10;
+    document.getElementById('trainerModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('trainerModal').classList.remove('open');
+  }
+
+  document.getElementById('addTrainerBtn').addEventListener('click', () => openModal(null));
+  document.getElementById('closeTrainerModal').addEventListener('click', closeModal);
+  document.getElementById('cancelTrainerModal').addEventListener('click', closeModal);
+
+  document.getElementById('trainerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('trainerId').value;
+    const payload = {
+      name: document.getElementById('tName').value.trim(),
+      phone: document.getElementById('tPhone').value.trim(),
+      speciality: document.getElementById('tSpeciality').value.trim(),
+      monthly_fee: Number(document.getElementById('tFee').value),
+      capacity: Number(document.getElementById('tCapacity').value),
+    };
+    try {
+      if (id) {
+        await GymApp.apiFetch(`/api/trainers/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        GymApp.showToast('Trainer updated.');
+      } else {
+        await GymApp.apiFetch('/api/trainers', { method: 'POST', body: JSON.stringify(payload) });
+        GymApp.showToast('Trainer added.');
+      }
+      closeModal();
+      loadTrainers();
+    } catch (err) {
+      GymApp.showToast(err.message, 'error');
+    }
+  });
+
+  document.getElementById('trainersTableBody').addEventListener('click', async (e) => {
+    const editBtn = e.target.closest('[data-edit]');
+    if (editBtn) {
+      openModal(JSON.parse(editBtn.getAttribute('data-edit')));
+      return;
+    }
+    const delBtn = e.target.closest('[data-delete]');
+    if (delBtn) {
+      const ok = await GymApp.confirmAction({
+        title: 'Remove Trainer',
+        message: `Remove ${delBtn.getAttribute('data-name')}? Assigned members will remain active without a trainer.`,
+        confirmLabel: 'Remove',
+      });
+      if (!ok) return;
+      try {
+        const res = await GymApp.apiFetch(`/api/trainers/${delBtn.getAttribute('data-delete')}`, { method: 'DELETE' });
+        GymApp.showToast(res.message);
+        loadTrainers();
+      } catch (err) {
+        GymApp.showToast(err.message, 'error');
+      }
+    }
+  });
+
+  loadTrainers();
+});
+</script>
+{% endblock %}

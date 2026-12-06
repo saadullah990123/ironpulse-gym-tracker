@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}Payments{% endblock %}
+{% block page_title %}Payments Ledger{% endblock %}
+
+{% block topbar_actions %}
+<button type="button" id="recordPaymentBtn" class="btn btn-primary btn-sm">+ Record Payment</button>
+{% endblock %}
+
+{% block content %}
+<section class="panel" style="margin-bottom:20px;">
+  <div class="toolbar" style="margin-bottom:0;">
+    <div class="toolbar-group">
+      <input id="paySearch" type="text" placeholder="Search member name or phone..." style="width:260px;" />
+      <select id="payStatusFilter" style="width:auto;">
+        <option value="All">All Payment Statuses</option>
+        <option value="Paid">Paid (Needs Verification)</option>
+        <option value="Verified">Verified</option>
+        <option value="Pending">Pending</option>
+      </select>
+    </div>
+    <div id="paySummary" style="font-size:13px;color:var(--text-muted);">Loading...</div>
+  </div>
+</section>
+
+<section class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Member</th>
+        <th>Method</th>
+        <th class="text-right">Amount</th>
+        <th>Status</th>
+        <th>Notes</th>
+        <th class="text-right">Action</th>
+      </tr>
+    </thead>
+    <tbody id="paymentsTableBody">
+      <tr><td colspan="7"><div class="skeleton" style="height:36px;"></div></td></tr>
+      <tr><td colspan="7"><div class="skeleton" style="height:36px;"></div></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="pagination-bar" id="paymentsPagination"></div>
+
+<!-- Record Payment Modal -->
+<div id="paymentModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+  <div class="modal-dialog" style="max-width:480px;">
+    <div class="modal-header">
+      <h2 id="paymentModalTitle" class="modal-title">Record Member Payment</h2>
+      <button type="button" class="icon-btn" id="closePaymentModal">&times;</button>
+    </div>
+    <form id="paymentForm" class="form-grid">
+      <div class="form-group full">
+        <label for="pMemberId">Member</label>
+        <select id="pMemberId" required></select>
+      </div>
+      <div class="form-group">
+        <label for="pAmount">Amount ({{ gym_settings.currency_symbol }})</label>
+        <input id="pAmount" type="number" min="0" step="50" required />
+      </div>
+      <div class="form-group">
+        <label for="pMethod">Payment Method</label>
+        <select id="pMethod">
+          <option value="Cash">Cash</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="Easypaisa">Easypaisa</option>
+          <option value="JazzCash">JazzCash</option>
+          <option value="Card">Card</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="pStatus">Status</label>
+        <select id="pStatus">
+          <option value="Paid">Paid</option>
+          <option value="Verified">Verified</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="pDate">Payment Date</label>
+        <input id="pDate" type="date" required />
+      </div>
+      <div class="form-group full">
+        <label for="pNotes">Notes</label>
+        <input id="pNotes" type="text" placeholder="Monthly fee" />
+      </div>
+      <div class="modal-footer full">
+        <button type="button" id="cancelPaymentModal" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Payment</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  let currentPage = 1;
+  let timer = null;
+  document.getElementById('pDate').value = new Date().toISOString().slice(0, 10);
+
+  async function loadMemberDropdown() {
+    const data = await GymApp.apiFetch('/api/members?per_page=20&status=Active');
+    const sel = document.getElementById('pMemberId');
+    sel.innerHTML = (data.members || []).map((m) =>
+      `<option value="${m.id}" data-fee="${m.total_fee}">${GymApp.escapeHtml(m.name)} (${GymApp.formatMoney(m.total_fee)})</option>`
+    ).join('');
+    if (sel.selectedOptions[0]) {
+      document.getElementById('pAmount').value = sel.selectedOptions[0].getAttribute('data-fee') || 3000;
+    }
+  }
+
+  document.getElementById('pMemberId').addEventListener('change', (e) => {
+    const opt = e.target.selectedOptions[0];
+    if (opt) document.getElementById('pAmount').value = opt.getAttribute('data-fee') || 3000;
+  });
+
+  async function loadPayments(page = 1) {
+    currentPage = page;
+    const params = new URLSearchParams({
+      q: document.getElementById('paySearch').value.trim(),
+      status: document.getElementById('payStatusFilter').value,
+      page: String(page),
+      per_page: '12',
+    });
+    try {
+      const data = await GymApp.apiFetch(`/api/payments?${params.toString()}`);
+      renderTable(data.payments || []);
+      renderPagination(data.pagination);
+    } catch (err) {
+      GymApp.showToast(err.message, 'error');
+    }
+  }
+
+  function renderTable(rows) {
+    const tbody = document.getElementById('paymentsTableBody');
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">No payment records found.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map((p) => `
+      <tr>
+        <td class="tabular-nums">${GymApp.escapeHtml(p.payment_date)}</td>
+        <td>
+          <a href="/members/${p.member_id}" style="font-weight:700;color:var(--accent-primary);">${GymApp.escapeHtml(p.member_name)}</a>
+          <div style="font-size:12px;color:var(--text-muted);" class="tabular-nums">${GymApp.escapeHtml(p.phone)}</div>
+        </td>
+        <td>${GymApp.escapeHtml(p.method)}</td>
+        <td class="text-right tabular-nums"><strong>${GymApp.formatMoney(p.amount)}</strong></td>
+        <td><span class="fee-badge static ${p.status.toLowerCase()}">${GymApp.escapeHtml(p.status)}</span></td>
+        <td>${GymApp.escapeHtml(p.notes || '')}</td>
+        <td class="text-right">
+          ${p.status !== 'Verified'
+            ? `<button type="button" class="btn btn-success btn-sm" data-verify="${p.id}">Verify</button>`
+            : '<span style="font-size:12px;color:var(--text-muted);">Verified</span>'}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function renderPagination(p) {
+    document.getElementById('paySummary').textContent = `${p.total} transaction(s)`;
+    const bar = document.getElementById('paymentsPagination');
+    bar.innerHTML = `
+      <span>Page ${p.page} of ${p.total_pages}</span>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-secondary btn-sm" ${p.page <= 1 ? 'disabled' : ''} id="payPrev">Previous</button>
+        <button type="button" class="btn btn-secondary btn-sm" ${p.page >= p.total_pages ? 'disabled' : ''} id="payNext">Next</button>
+      </div>
+    `;
+    document.getElementById('payPrev')?.addEventListener('click', () => loadPayments(currentPage - 1));
+    document.getElementById('payNext')?.addEventListener('click', () => loadPayments(currentPage + 1));
+  }
+
+  document.getElementById('recordPaymentBtn').addEventListener('click', () => {
+    document.getElementById('paymentModal').classList.add('open');
+  });
+  document.getElementById('closePaymentModal').addEventListener('click', () => {
+    document.getElementById('paymentModal').classList.remove('open');
+  });
+  document.getElementById('cancelPaymentModal').addEventListener('click', () => {
+    document.getElementById('paymentModal').classList.remove('open');
+  });
+
+  document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await GymApp.apiFetch('/api/payments', {
+        method: 'POST',
+        body: JSON.stringify({
+          member_id: Number(document.getElementById('pMemberId').value),
+          amount: Number(document.getElementById('pAmount').value),
+          method: document.getElementById('pMethod').value,
+          status: document.getElementById('pStatus').value,
+          payment_date: document.getElementById('pDate').value,
+          notes: document.getElementById('pNotes').value.trim(),
+        }),
+      });
+      GymApp.showToast('Payment recorded.');
+      document.getElementById('paymentModal').classList.remove('open');
+      loadPayments(1);
+    } catch (err) {
+      GymApp.showToast(err.message, 'error');
+    }
+  });
+
+  document.getElementById('paymentsTableBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-verify]');
+    if (!btn) return;
+    try {
+      await GymApp.apiFetch(`/api/payments/${btn.getAttribute('data-verify')}/verify`, { method: 'PATCH', body: JSON.stringify({}) });
+      GymApp.showToast('Payment verified.');
+      loadPayments(currentPage);
+    } catch (err) {
+      GymApp.showToast(err.message, 'error');
+    }
+  });
+
+  document.getElementById('payStatusFilter').addEventListener('change', () => loadPayments(1));
+  document.getElementById('paySearch').addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => loadPayments(1), 250);
+  });
+
+  loadMemberDropdown();
+  loadPayments(1);
+});
+</script>
+{% endblock %}
