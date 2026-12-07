@@ -89,13 +89,16 @@ The project is a full-stack **Flask + MySQL** application, with a hosted **React
 ## 🖼️ Screenshots
 
 ### Admin Dashboard
-![Admin Dashboard](docs/screenshots/dashboard.png)
+
+<img width="2048" height="4050" alt="ironpulse-gym-tracker netlify app_" src="https://github.com/user-attachments/assets/d111a88c-da18-4981-a2d0-1be65e41afa5" />
 
 ### Daily Attendance
-![Daily Attendance](docs/screenshots/attendance.png)
+
+<img width="1917" height="962" alt="image" src="https://github.com/user-attachments/assets/56fc1393-9a3f-4e76-b643-dba48906c653" />
 
 ### Payments Ledger
-![Payments Ledger](docs/screenshots/payments.png)
+
+<img width="1897" height="902" alt="image" src="https://github.com/user-attachments/assets/cbdae1d1-3812-4a09-a0f2-8769f88d1d73" />
 
 ---
 
