@@ -1,185 +1,330 @@
-# IronPulse Gym Management System
+<div align="center">
 
-A complete, production-quality **Gym Management System** built with **Python Flask**, **MySQL (`mysql-connector-python` connection pool)**, **HTML5 / CSS3 / Vanilla JavaScript**, **Chart.js**, and **Twilio WhatsApp API**. Designed both for commercial gym operations (white-label configurable gym name, logo, and currency) and for university **Database Management Systems (DBMS)** presentations & viva examinations.
+# 💪 IronPulse Fitness
 
-Developed by **Saad Ullah**.
+### Gym management system for members, attendance, trainers and fee collection.
+
+Track who is training today, who has paid, who is overdue, and message members on WhatsApp — all from one admin dashboard.
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Netlify-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)](https://ironpulse-gym-tracker.netlify.app/)
+
+![Python](https://img.shields.io/badge/Python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-Backend-000000?style=flat-square&logo=flask&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![Twilio](https://img.shields.io/badge/Twilio-WhatsApp-F22F46?style=flat-square&logo=twilio&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES6-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![React](https://img.shields.io/badge/Demo-React%20%2B%20Vite-61DAFB?style=flat-square&logo=react&logoColor=black)
+
+[**🚀 Live Demo**](https://ironpulse-gym-tracker.netlify.app/)
+
+</div>
 
 ---
 
-## Project Structure
+## 📑 Table of Contents
+
+- [Overview](#-overview)
+- [Features](#-features)
+- [Screenshots](#-screenshots)
+- [Tech Stack](#-tech-stack)
+- [Project Structure](#-project-structure)
+- [Database Design](#-database-design)
+- [How Fees and Payments Work](#-how-fees-and-payments-work)
+- [WhatsApp Reminders](#-whatsapp-reminders)
+- [Getting Started](#-getting-started)
+- [Roadmap](#-roadmap)
+- [Author](#-author)
+
+---
+
+## 🔍 Overview
+
+Most small gyms still keep member fees in a notebook and attendance on paper. **IronPulse Fitness** replaces both with a single web app. The owner can see today's collection, the month's revenue and the members who owe money at a glance, mark attendance in one click, record payments, and nudge late members over WhatsApp.
+
+The project is a full-stack **Flask + MySQL** application, with a hosted **React + Vite demo** (seeded with sample data) so anyone can try the interface without installing anything.
+
+---
+
+## ✨ Features
+
+### 📊 Admin Dashboard
+- Revenue cards for **today, this month and this year**
+- **Pending fees** counter, plus total, active and present-today member counts
+- **Monthly revenue chart** comparing total collected against admin-verified amounts
+- **Top 5 fee defaulters** with the amount due and how many days overdue
+- Dashboard shortcut to message members
+
+### 👥 Members & Trainers
+- Member directory with search, detail pages and status (Active / Left)
+- Each member has a monthly fee, an optional trainer fee and a fee status
+- Trainer profiles with speciality, monthly fee and a **capacity limit**
+- Weight logging per member to track progress over time
+
+### 🗓️ Attendance
+- Daily attendance sheet with date picker and member filter
+- Admin **Mark Present** button, or members check themselves in on the **Self Check-In** page
+- Every check-in records the time and whether it came from the admin or the member
+- **One check-in per member per day**, enforced by the database
+- Monthly attendance count shown beside each member
+
+### 💳 Payments Ledger
+- Record cash, bank transfer, card, Easypaisa and JazzCash payments
+- Two-step flow: a payment starts as **Paid**, then an admin marks it **Verified**
+- Full payment history with date, method, amount and note
+
+### 💬 WhatsApp Messaging
+- Fee reminders sent to pending members, and confirmations to verified ones
+- A `/whatsapp` webhook handles replies: **YES** keeps the member active, **NO** marks them as left and notifies the admin
+- Built-in **webhook simulator** to test replies without a real phone
+- Message log showing direction, member, text and delivery status
+
+### ⚙️ Admin & Settings
+- Admin login with hashed passwords
+- Gym name, tagline, logo and currency symbol are configurable
+- Light and dark theme toggle
+- Custom 404 and 500 error pages
+
+---
+
+## 🖼️ Screenshots
+
+### Admin Dashboard
+![Admin Dashboard](docs/screenshots/dashboard.png)
+
+### Daily Attendance
+![Daily Attendance](docs/screenshots/attendance.png)
+
+### Payments Ledger
+![Payments Ledger](docs/screenshots/payments.png)
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Backend** | Python, Flask |
+| **Database** | MySQL |
+| **Frontend (app)** | Jinja2 templates, vanilla JavaScript, CSS |
+| **Messaging** | Twilio WhatsApp webhook |
+| **Hosted demo** | React + TypeScript + Vite with seeded sample data |
+| **Demo hosting** | Netlify |
+
+---
+
+## 🗂️ Project Structure
 
 ```text
-├── app.py                  # Flask application, MySQL pool, transactions, JSON APIs, Twilio webhook
-├── schema.sql              # Complete MySQL DDL, constraints, indexes, views, triggers, procedure, DCL, seed data
-├── queries_for_viva.sql    # 12 documented SQL queries for university DBMS viva defense
-├── requirements.txt        # Python dependencies
-├── .env.example            # Environment variable template (DB, Flask, Twilio)
-├── templates/              # Jinja2 HTML5 templates (base, dashboard, members, member_detail, trainers, attendance, payments, settings, login, checkin, 404, 500)
-└── static/
-    ├── css/style.css       # Mobile-first responsive CSS with Light & Dark mode variables
-    └── js/
-        ├── app.js          # CSRF-safe fetch wrapper, toasts, modals, theme toggle, lazy Chart.js loader
-        ├── dashboard.js    # Dashboard KPIs, Monthly Revenue bar chart, Top 5 Defaulters, WhatsApp broadcast
-        ├── members.js      # Search/filter/pagination, 1-click fee toggle, trainer fee calculation, delete modal
-        └── member_detail.js# BMI & category, weight progress line chart, weight logging, 5-meal diet plan
+ironpulse-gym-management-system/
+├── app.py                    # Flask application: routes, auth, webhook
+├── schema.sql                # MySQL schema
+├── queries_for_viva.sql      # Sample SQL queries used for project demonstration
+├── requirements.txt          # Python dependencies
+├── templates/                # Jinja2 pages
+│   ├── base.html             #   Shared layout, sidebar and theme toggle
+│   ├── login.html
+│   ├── dashboard.html
+│   ├── members.html
+│   ├── member_detail.html
+│   ├── attendance.html
+│   ├── checkin.html          #   Member self check-in
+│   ├── payments.html
+│   ├── trainers.html
+│   ├── settings.html
+│   ├── 404.html
+│   └── 500.html
+├── static/
+│   ├── css/style.css
+│   └── js/
+│       ├── app.js
+│       ├── dashboard.js
+│       ├── members.js
+│       └── member_detail.js
+├── src/                      # React + Vite hosted demo
+│   ├── App.tsx
+│   ├── main.tsx
+│   ├── types.ts
+│   ├── index.css
+│   ├── components/Charts.tsx
+│   └── data/seedData.ts      #   Sample members, payments, attendance
+├── index.html                # Vite entry for the demo
+├── package.json
+├── vite.config.ts
+└── tsconfig.json
 ```
 
 ---
 
-## Setup & Installation Steps
+## 🗄️ Database Design
 
-### 1. Create Database & Import `schema.sql`
+The schema has six core tables plus two system tables. Deleting a member removes their attendance, payments, weight logs and messages. Deleting a trainer keeps their members and simply clears the trainer link.
 
-Make sure MySQL Server 8.0+ is running, then run:
+```mermaid
+erDiagram
+    TRAINERS ||--o{ MEMBERS : "coaches (SET NULL on delete)"
+    MEMBERS  ||--o{ ATTENDANCE : "checks in (CASCADE)"
+    MEMBERS  ||--o{ PAYMENTS : "pays (CASCADE)"
+    MEMBERS  ||--o{ WEIGHT_LOGS : "logs (CASCADE)"
+    MEMBERS  ||--o{ MESSAGE_LOGS : "receives (CASCADE)"
 
-```bash
-mysql -u root -p < schema.sql
+    TRAINERS {
+        int id PK
+        string name
+        string phone UK
+        string speciality
+        decimal monthly_fee
+        int capacity
+    }
+    MEMBERS {
+        int id PK
+        int trainer_id FK
+        string phone UK
+        decimal monthly_fee
+        decimal trainer_fee
+        string fee_status
+        string status
+    }
+    ATTENDANCE {
+        int id PK
+        int member_id FK
+        date attendance_dt
+        time check_in_time
+        string source
+    }
+    PAYMENTS {
+        int id PK
+        int member_id FK
+        date pay_date
+        decimal amount
+        string method
+        string status
+    }
+    WEIGHT_LOGS {
+        int id PK
+        int member_id FK
+        decimal weight_kg
+        date log_date
+        string notes
+    }
+    MESSAGE_LOGS {
+        int id PK
+        int member_id FK
+        string direction
+        string body
+        string status
+    }
 ```
 
-This creates:
-- Database `gym_management_db`
-- All 8 tables (`admins`, `gym_settings`, `trainers`, `members`, `attendance`, `payments`, `weight_logs`, `message_logs`)
-- Indexes on `phone`, `fee_status`, `status`, `payment_date`, and `attendance_date`
-- Views (`monthly_revenue`, `pending_fees`), Triggers (`trg_after_payment_insert`, `trg_after_payment_update`), and Stored Procedure (`record_payment`)
-- Least-privilege MySQL user `'gym_app'@'localhost'` (`SELECT, INSERT, UPDATE, DELETE, EXECUTE`)
-- Seed data: 1 admin, 3 trainers, 12 members, multi-year payments (2024–2026), attendance logs, and weight logs.
+**System tables (standalone)**
 
-> **Default Admin Login (Demo Seed):**  
-> Username: `admin`  
-> Password: `admin123`  
-> *(Change this immediately after signing in under **Settings -> Change Admin Password**.)*
+| Table | Columns |
+|---|---|
+| `admins` | `id`, `username` (unique), `password_hash`, `role` |
+| `gym_settings` | `id`, `gym_name`, `tagline`, `logo_url`, `logo_initials`, `currency_symbol` |
 
-### 2. Configure Python Environment
+**Key constraints**
+- `UNIQUE (member_id, attendance_dt)` on `attendance` — a member can only be marked present once per day
+- `UNIQUE (phone)` on `members` and `trainers`
+- `ON DELETE CASCADE` from `members` to attendance, payments, weight logs and message logs
+- `ON DELETE SET NULL` from `trainers` to `members`
+
+---
+
+## 💰 How Fees and Payments Work
+
+1. Every member has a **monthly fee**, plus a **trainer fee** if they train with a coach.
+2. When a member pays, the admin records a payment. Its status starts as **Paid**.
+3. An admin then **verifies** it, and the status changes to **Verified**.
+4. Revenue charts compare *Total Collected* with *Admin Verified*, so unconfirmed money is easy to spot.
+5. Members who have not paid appear as **Pending** and show up in the **Top 5 Fee Defaulters** list, sorted by days overdue.
+
+---
+
+## 💬 WhatsApp Reminders
+
+IronPulse sends two kinds of messages:
+
+| Situation | Message |
+|---|---|
+| Fee is pending | A reminder asking the member to deposit it, and to reply **YES** to continue or **NO** to leave |
+| Fee is verified or paid | A confirmation asking the member to reply **YES** to stay active or **NO** to leave |
+
+Replies reach the `/whatsapp` webhook (Twilio format):
+
+- **YES** — member stays *Active*
+- **NO** — member is marked *Left* and the admin is notified
+
+In the dashboard you can test this without a phone using **Test Twilio /whatsapp Reply**: pick a member, pick YES or NO, and press *Simulate /whatsapp Webhook*. Every message is saved in the **Recent WhatsApp Message Logs** table. In the hosted demo, messages are logged to the console instead of being delivered.
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Python 3.9+
+- MySQL 8+
+- Node.js 18+ (only for the React demo)
+
+### Run the Flask app
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate        # On Windows: venv\Scripts\activate
+# 1. Clone the repository
+git clone https://github.com/<your-username>/<your-repo>.git
+cd <your-repo>
+
+# 2. Create and activate a virtual environment
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+
+# 3. Install dependencies
 pip install -r requirements.txt
-```
 
-### 3. Set Environment Variables
+# 4. Create the database and tables
+mysql -u root -p -e "CREATE DATABASE ironpulse;"
+mysql -u root -p ironpulse < schema.sql
 
-Copy `.env.example` to `.env` and fill in your credentials:
+# 5. Add your MySQL credentials (and Twilio keys, if you use WhatsApp)
+#    in the configuration used by app.py
 
-```bash
-cp .env.example .env
-```
-
-Required variables:
-```env
-FLASK_SECRET_KEY="generate-a-long-random-hex-string"
-DB_HOST="localhost"
-DB_PORT="3306"
-DB_USER="gym_app"
-DB_PASSWORD="GymApp_Secure#2026"
-DB_NAME="gym_management_db"
-DB_POOL_SIZE="10"
-```
-
-### 4. Run the Application
-
-```bash
+# 6. Start the server
 python app.py
 ```
 
-Open `http://localhost:5000` in your browser.  
-Member self-check-in kiosk is available at `http://localhost:5000/checkin`.
+Then open the address Flask prints in the terminal (usually `http://127.0.0.1:5000`).
 
----
+### Run the React demo
 
-## Twilio WhatsApp Setup & Webhook Guide
-
-1. Create a Twilio account and activate the **Twilio WhatsApp Sandbox** (or your approved WhatsApp sender).
-2. Add your credentials to `.env`:
-   ```env
-   TWILIO_ACCOUNT_SID="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-   TWILIO_AUTH_TOKEN="your_twilio_auth_token"
-   TWILIO_WHATSAPP_FROM="whatsapp:+14155238886"
-   ADMIN_WHATSAPP_TO="whatsapp:+923001234567"
-   ```
-   *(If `TWILIO_ACCOUNT_SID` or `TWILIO_AUTH_TOKEN` is left blank, the app safely prints personalized WhatsApp messages to the server console and logs them in `message_logs` with `delivery_status = 'Console Logged'`.)*
-3. Expose your local Flask server to the internet during testing using `ngrok`:
-   ```bash
-   ngrok http 5000
-   ```
-4. In the Twilio Console under **Messaging -> Settings -> WhatsApp Sandbox Settings**, set **"When a message comes in"** (`POST`) to:
-   ```text
-   https://<your-ngrok-domain>/whatsapp
-   ```
-5. Click **"Send message to all members"** in the Dashboard top bar. When a member replies `YES`, they remain `Active`; when they reply `NO`, `/whatsapp` marks them as `Left` and alerts the admin.
-
----
-
-## How to Present This in Class (DBMS Viva Guide)
-
-### 1. Text-Based Entity-Relationship (ER) Diagram
-
-```text
-+---------------+          +--------------------+          +------------------+
-|   trainers    |          |      members       |          |    attendance    |
-+---------------+          +--------------------+          +------------------+
-| PK id         |1       N | PK id              |1       N | PK id            |
-|    name       |----------< FK trainer_id      |----------< FK member_id     |
-| UQ phone      | ON DEL   | UQ phone           | ON DEL   |    attendance_dt |
-|    speciality | SET NULL |    monthly_fee     | CASCADE  |    check_in_time |
-|    monthly_fee|          |    trainer_fee     |          |    source        |
-|    capacity   |          |    fee_status      |          | UQ(member_id,dt) |
-+---------------+          |    status          |          +------------------+
-                           +--------------------+
-                             |1       |1       |1
-                             |        |        |
-             ON DEL CASCADE  |        |        | ON DEL CASCADE
-                             v N      v N      v N
-                  +-------------+ +-------------+ +--------------+
-                  |  payments   | | weight_logs | | message_logs |
-                  +-------------+ +-------------+ +--------------+
-                  | PK id       | | PK id       | | PK id        |
-                  | FK member_id| | FK member_id| | FK member_id |
-                  |    pay_date | |    weight_kg| |    direction |
-                  |    amount   | |    log_date | |    body      |
-                  |    method   | |    notes    | |    status    |
-                  |    status   | +-------------+ +--------------+
-                  +-------------+
-
-Independent System Tables:
-- admins (id, username [UQ], password_hash, role)
-- gym_settings (id, gym_name, tagline, logo_url, logo_initials, currency_symbol)
+```bash
+npm install
+npm run dev        # development server
+npm run build      # production build into dist/
 ```
 
-**Cardinalities & Referential Actions:**
-- `trainers (1) ─── (N) members`: `ON DELETE SET NULL` (removing a trainer keeps member accounts intact).
-- `members (1) ─── (N) attendance`, `payments`, `weight_logs`, `message_logs`: `ON DELETE CASCADE` (deleting a member cleanly removes all dependent child records inside a transaction).
+---
+
+## 🗺️ Roadmap
+
+- [ ] Live WhatsApp delivery through Twilio in production
+- [ ] Multiple staff accounts with different roles
+- [ ] Export payments and attendance to CSV or PDF
+- [ ] Member portal to view their own attendance and fee history
+- [ ] Automatic reminders on fee due dates
 
 ---
 
-### 2. Top 10 Most Likely Viva Questions & Answers
+## 👤 Author
 
-1. **Why did you use `ON DELETE CASCADE` on `attendance`, `payments`, and `weight_logs`, but `ON DELETE SET NULL` on `members.trainer_id`?**  
-   *Answer:* Attendance, payment history, and weight logs are weak/dependent records of a specific member—if a member leaves and is deleted, orphan logs serve no purpose, so `CASCADE` deletes them atomically. In contrast, if a trainer resigns (`DELETE FROM trainers`), we should NOT delete the paying gym members; `SET NULL` simply unassigns their trainer while preserving their membership and billing history.
+**Saad Ullah**
 
-2. **How do you prevent a member from marking attendance twice on the same day?**  
-   *Answer:* At the database level, `attendance` defines a composite unique constraint `UNIQUE KEY uq_member_daily_attendance (member_id, attendance_date)`. Even if two requests arrive simultaneously, MySQL guarantees at most one row per member per calendar day.
+- GitHub: [@saadullah990123](https://github.com/saadullah990123)
+- Live demo: [ironpulse-gym-tracker.netlify.app](https://ironpulse-gym-tracker.netlify.app/)
 
-3. **Why use a MySQL transaction when recording a payment or deleting a member?**  
-   *Answer:* Recording a payment modifies multiple tables (`INSERT INTO payments` and `UPDATE members` for `fee_status` and `due_date`). Wrapping them in `START TRANSACTION ... COMMIT` with `ROLLBACK` on error guarantees **Atomicity**—either both updates succeed together or neither takes effect, preventing inconsistent financial states.
+---
 
-4. **What is the difference between a Trigger and a Stored Procedure in your schema?**  
-   *Answer:* Our stored procedure `record_payment(member_id, amount, method)` is called explicitly when we want to execute a multi-step payment transaction (including `SAVEPOINT` and `EXIT HANDLER`). Our triggers (`trg_after_payment_insert`, `trg_after_payment_update`) fire automatically whenever a row is inserted or updated in `payments`, guaranteeing `members.fee_status` stays synchronized regardless of which query modified `payments`.
+<div align="center">
 
-5. **Why did you create indexes on `phone`, `fee_status`, and `payment_date`?**  
-   *Answer:* Without indexes, searching by phone during self-check-in, filtering defaulters by `fee_status = 'Pending'`, or aggregating monthly revenue by `payment_date` requires a full table scan ($O(n)$). B-Tree indexes reduce lookups to $O(\log n)$ as the gym grows to thousands of records.
+⭐ If this project helped you, consider giving it a star!
 
-6. **What is the purpose of `CREATE USER 'gym_app'` and `GRANT` instead of connecting Flask as `root`?**  
-   *Answer:* It enforces the **Principle of Least Privilege**. The Flask app only receives `SELECT, INSERT, UPDATE, DELETE, EXECUTE` on `gym_management_db`—it cannot `DROP` tables, alter schemas, or access other databases on the MySQL server.
+**Developed with ❤️ by Saad Ullah**
 
-7. **How does your schema prevent SQL Injection?**  
-   *Answer:* Every query in `app.py` uses parameterized placeholders (`%s`) passed separately to `cursor.execute(sql, params)`. User input is treated strictly as data by the MySQL driver, never concatenated into SQL strings.
-
-8. **Explain your `LEFT JOIN` vs `INNER JOIN` usage.**  
-   *Answer:* In the payments ledger, we use `INNER JOIN members` because every payment must belong to a member. In the members directory and trainer reports, we use `LEFT JOIN trainers` and `LEFT JOIN attendance` so members *without* a trainer and trainers *with zero* members still appear in the result set instead of being dropped.
-
-9. **How does the `monthly_revenue` View help the application?**  
-   *Answer:* A View is a saved virtual table encapsulating `YEAR()`, `MONTH()`, `DATE_FORMAT()`, `COUNT()`, and conditional `SUM(CASE WHEN ...)` aggregations. It keeps reporting queries clean, reusable, and consistent across dashboards and viva demos.
-
-10. **What Normalization form is your database in?**  
-    *Answer:* It satisfies **3rd Normal Form (3NF)**: every table has an atomic primary key (1NF), all non-key columns depend on the entire primary key (2NF), and non-key attributes have no transitive dependencies (3NF)—for example, trainer `speciality` and `capacity` live in `trainers` rather than being duplicated in `members`.
+</div>
